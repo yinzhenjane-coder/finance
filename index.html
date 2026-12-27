@@ -57,6 +57,29 @@
     background: var(--surface-soft); border-radius: 12px; padding: 10px 14px; font-size: 0.86rem;
     display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
   }
+  .filter-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-btn {
+    background: #faf5ef; color: var(--text-muted); border: 1px solid var(--border);
+    padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip-btn:hover { background: var(--surface-soft); color: var(--text); }
+  .chip-btn.active {
+    background: var(--accent-tea); color: #fffdfb; border-color: var(--accent-tea); font-weight: 600;
+  }
+  .search-input {
+    padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px;
+    background: #fffdfb; color: var(--text); font-size: 0.82rem; min-width: 200px;
+  }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem;
+    background: var(--surface-soft); color: var(--text);
+  }
+  .badge-bonus { background: #f2dfd8; color: #8c5347; }
   .cc-grid, .bucket-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
   .sub-box { background: #faf5ef; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
   .sub-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
@@ -78,6 +101,11 @@
     background: var(--accent-tea); color: #fffdfb; border: 1px solid var(--accent-tea);
     padding: 7px 16px; border-radius: 10px; font-size: 0.84rem; cursor: pointer;
   }
+  button.btn-secondary {
+    background: #fffdfb; color: var(--text); border: 1px solid var(--border);
+    padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; cursor: pointer;
+  }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
   footer { margin-top: 22px; text-align: center; font-size: 0.78rem; color: var(--text-muted); }
 </style>
 </head>
@@ -90,8 +118,8 @@
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <select id="viewYearSelect" style="width:auto;">
-        <option value="2027" selected>2027 年</option>
-        <option value="2026">2026 年</option>
+        <option value="2026" selected>2026 年</option>
+        <option value="2027">2027 年</option>
       </select>
       <select id="viewMonthSelect" style="width:auto;">
         <option value="1月">1月</option><option value="2月">2月</option><option value="3月">3月</option>
@@ -99,12 +127,12 @@
         <option value="7月">7月</option><option value="8月">8月</option><option value="9月">9月</option>
         <option value="10月">10月</option><option value="11月">11月</option><option value="12月" selected>12月</option>
       </select>
-      <button class="btn-primary" onclick="syncAllFromSheet()">立即同步 3 份 CSV</button>
+      <button type="button" class="btn-primary" id="syncTopBtn">立即同步 3 份 CSV</button>
     </div>
   </header>
 
   <section class="card">
-    <h2 class="section-title"><span class="dot" style="background: var(--accent-blue);"></span>本月日常各項目支出 ＆ 跨月滾存（5 項 · 合計 26,200 元）</h2>
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-blue);"></span>本月日常各項目支出 ＆ 跨月滾存（5 項 · 合計 28,700 元）</h2>
     <div class="spend-table-wrap">
       <table class="spend-table">
         <thead>
@@ -127,6 +155,36 @@
     </div>
   </section>
 
+  <!-- 新增：本月支出快速篩選器 -->
+  <section class="card">
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-ochre);"></span>本月支出快速篩選器（依項目／關鍵字查詢）</h2>
+    <div class="filter-bar">
+      <div class="filter-chips" id="filterChips"></div>
+      <input type="text" class="search-input" id="expenseSearchInput" placeholder="搜尋細項、原分類或支付方式…" />
+    </div>
+    <div class="spend-table-wrap" style="max-height:360px;overflow-y:auto;">
+      <table class="spend-table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>歸類水庫</th>
+            <th>原分類（D 欄）</th>
+            <th>細項（E 欄）</th>
+            <th>支付方式</th>
+            <th class="num">金額</th>
+          </tr>
+        </thead>
+        <tbody id="filteredExpenseBody">
+          <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">同步支出明細 CSV 後即可快速篩選各項目花費</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="formula-box">
+      <span id="filterCountText">目前顯示：0 筆</span>
+      <strong id="filterSumText" class="highlight-tea">篩選合計：NT$ 0</strong>
+    </div>
+  </section>
+
   <section class="card">
     <h2 class="section-title"><span class="dot" style="background: var(--accent-rose);"></span>本月信用卡應繳統計（含年終刷卡 · 扣款日待確認）</h2>
     <div class="cc-grid" id="ccGrid"></div>
@@ -137,7 +195,7 @@
   </section>
 
   <section class="card">
-    <h2 class="section-title"><span class="dot" style="background: var(--accent-tea);"></span>郵局小水庫明細（5 日常桶 ＋ 旅遊 3,300 ＋ 保單 1,800）</h2>
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-tea);"></span>郵局小水庫明細（1/1 對帳 · 5 日常桶 ＋ 旅遊 3,300 ＋ 保單 1,800）</h2>
     <div class="bucket-grid" id="postBucketsGrid"></div>
     <div class="formula-box">
       <span>郵局歷史老本基準線：<strong>NT$ 620,000</strong></span>
@@ -162,13 +220,16 @@
         <input type="url" id="expenseCsvUrl" placeholder="貼上支出分頁發布 CSV 網址" />
       </div>
       <div class="input-group">
-        <label>③ 每月結算累計 CSV（<code>跨年度小水庫追蹤</code>）</label>
-        <input type="url" id="trackerCsvUrl" placeholder="貼上累計滾存分頁發布 CSV 網址" />
+        <label>③ 每月結算累計 CSV（<code>跨年度小水庫追蹤</code>，2026/12 預設結餘 0）</label>
+        <input type="url" id="trackerCsvUrl" placeholder="貼上累計滾存分頁發布 CSV 網址（若暫不同步可留空）" />
       </div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-      <span id="syncStatusText" style="font-size:0.8rem;color:var(--text-muted);">尚未同步（網址會自動保存在本機瀏覽器）</span>
-      <button class="btn-primary" onclick="syncAllFromSheet()">儲存並同步</button>
+      <span id="syncStatusText" style="font-size:0.8rem;color:var(--text-muted);">尚未同步</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-secondary" id="clearCarryBtn">清除快取結餘（歸 0）</button>
+        <button type="button" class="btn-primary" id="syncSaveBtn">儲存並同步</button>
+      </div>
     </div>
   </section>
 
@@ -216,13 +277,13 @@
 </div>
 
 <script>
-  const STORE_KEY = "chen_dashboard_3csv_v1";
+  const STORE_KEY = "chen_dashboard_3csv_v2";
   const BUDGET_DEFS = [
-    { id: "food",     name: "餐費",                                       budget: 7000, color: "#8da08e", match: ["餐費"] },
-    { id: "supplies", name: "生活用品與生活支出",                         budget: 2800, color: "#9aa89b", match: ["生活用品", "手機費", "電話費", "生活支出"] },
-    { id: "traffic",  name: "交通費",                                     budget: 600,  color: "#a7b4c2", match: ["交通費"] },
-    { id: "kids",     name: "育兒",                                       budget: 9000, color: "#b08f77", match: ["育兒"] },
-    { id: "flex",     name: "可活用金（包含家裡、醫療、禮品、娛樂相關）", budget: 6800, color: "#c29b92", match: ["家裡", "家", "醫療", "禮品", "娛樂相關", "其他"] }
+    { id: "food",     name: "餐費",                                       shortName: "餐費",         budget: 7000,  color: "#8da08e", match: ["餐費"] },
+    { id: "supplies", name: "生活用品與生活支出",                         shortName: "用品與支出",   budget: 2800,  color: "#9aa89b", match: ["生活用品", "手機費", "電話費", "生活支出"] },
+    { id: "traffic",  name: "交通費",                                     shortName: "交通費",       budget: 600,   color: "#a7b4c2", match: ["交通費"] },
+    { id: "kids",     name: "育兒（阿倫 7,500 ＋ 自付 4,000）",           shortName: "育兒",         budget: 11500, color: "#b08f77", match: ["育兒"] },
+    { id: "flex",     name: "可活用金（包含家裡、醫療、禮品、娛樂相關）", shortName: "可活用金",     budget: 6800,  color: "#c29b92", match: ["家裡", "家", "醫療", "禮品", "娛樂相關", "其他"] }
   ];
   const CC_DEFS = [
     { id: "cathay", name: "國泰世華卡", match: "國泰", due: "扣款日待確認" },
@@ -237,16 +298,21 @@
   ];
 
   let store = loadStore();
+  let isSyncing = false;
+  let currentMonthItems = [];
+  let activeFilter = "all";
+
   function loadStore() {
     try {
-      return JSON.parse(localStorage.getItem(STORE_KEY)) || {
+      const parsed = JSON.parse(localStorage.getItem(STORE_KEY));
+      return Object.assign({
         urls: { income: "", expense: "", tracker: "" },
         bonusInvested: false,
         done: {},
         carry: { food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 }
-      };
+      }, parsed || {});
     } catch {
-      return { urls: { income: "", expense: "", tracker: "" }, bonusInvested: false, done: {}, carry: {} };
+      return { urls: { income: "", expense: "", tracker: "" }, bonusInvested: false, done: {}, carry: { food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 } };
     }
   }
   function saveStore() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
@@ -264,15 +330,76 @@
     return out;
   }
 
+  function normalizeMonth(val) {
+    const s = String(val || "").trim();
+    if (!s) return "";
+    if (/^\d{1,2}$/.test(s)) return s + "月";
+    return s;
+  }
+
+  function normalizeYear(val) {
+    return String(val || "").replace(/年/g, "").trim();
+  }
+
   async function fetchCsvText(url) {
     const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const text = await res.text();
-    if (/^\s*<!doctype html|<html/i.test(text)) throw new Error("非 CSV 內容（可能未發布或需登入）");
+    if (/^\s*<!doctype html|<html/i.test(text)) throw new Error("非 CSV（請確認已發布為 CSV）");
     return text;
   }
 
+  function renderFilterChips() {
+    const chips = [
+      { id: "all", label: "全部" },
+      ...BUDGET_DEFS.map(b => ({ id: b.id, label: b.shortName })),
+      { id: "bonus", label: "年終" }
+    ];
+    document.getElementById("filterChips").innerHTML = chips.map(c => `
+      <button type="button" class="chip-btn ${activeFilter === c.id ? 'active' : ''}" data-filter="${c.id}">${c.label}</button>
+    `).join("");
+
+    document.querySelectorAll("#filterChips .chip-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        renderFilterChips();
+        renderFilteredExpenses();
+      });
+    });
+  }
+
+  function renderFilteredExpenses() {
+    const kw = document.getElementById("expenseSearchInput").value.trim().toLowerCase();
+    const list = currentMonthItems.filter(it => {
+      const passCat = activeFilter === "all" || it.bucketId === activeFilter;
+      if (!passCat) return false;
+      if (!kw) return true;
+      return (it.cat + " " + it.desc + " " + it.pay + " " + it.bucketLabel).toLowerCase().includes(kw);
+    });
+
+    const tbody = document.getElementById("filteredExpenseBody");
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">目前條件下沒有符合的支出紀錄</td></tr>`;
+    } else {
+      tbody.innerHTML = list.map(it => `
+        <tr>
+          <td>${it.date}</td>
+          <td><span class="badge ${it.bucketId === 'bonus' ? 'badge-bonus' : ''}">${it.bucketLabel}</span></td>
+          <td>${it.cat}</td>
+          <td>${it.desc}</td>
+          <td>${it.pay}</td>
+          <td class="num" style="font-weight:600;">${fmt(it.amt)}</td>
+        </tr>`).join("");
+    }
+
+    const sum = list.reduce((s, it) => s + (it.amt || 0), 0);
+    document.getElementById("filterCountText").textContent = `目前顯示：${list.length} 筆`;
+    document.getElementById("filterSumText").textContent = `篩選合計：${fmt(sum)}`;
+  }
+
   function renderAll(data) {
+    currentMonthItems = data.monthItems || [];
+
     const tbody = document.getElementById("budgetTableBody");
     let totalSpent = 0, totalAvail = 0;
     const remMap = {};
@@ -301,6 +428,8 @@
     const totalRem = totalAvail - totalSpent;
     document.getElementById("monthlySpentTotal").textContent = fmt(totalSpent);
     document.getElementById("monthlyRemainTotal").textContent = totalRem >= 0 ? `本月還剩 ${fmt(totalRem)}（滾存下月）` : `本月超支 ${fmt(Math.abs(totalRem))}`;
+
+    renderFilteredExpenses();
 
     document.getElementById("bonusIncomeText").textContent = fmt(data.bonusIncome);
     document.getElementById("bonusSpentText").textContent = fmt(data.bonusSpent);
@@ -357,35 +486,48 @@
       </li>`).join("");
   }
   function toggleTransfer(id, val) { store.done[id] = val; saveStore(); renderChecklists(); }
-  document.getElementById("bonusInvestedCheck").addEventListener("change", e => {
-    store.bonusInvested = e.target.checked; saveStore(); renderChecklists();
-  });
+
+  function setSyncButtonsDisabled(disabled) {
+    ["syncTopBtn", "syncSaveBtn", "clearCarryBtn"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = disabled;
+    });
+  }
 
   async function syncAllFromSheet() {
-    store.urls.income = document.getElementById("incomeCsvUrl").value.trim();
+    if (isSyncing) return;
+    isSyncing = true;
+    setSyncButtonsDisabled(true);
+
+    store.urls.income  = document.getElementById("incomeCsvUrl").value.trim();
     store.urls.expense = document.getElementById("expenseCsvUrl").value.trim();
     store.urls.tracker = document.getElementById("trackerCsvUrl").value.trim();
     saveStore();
 
-    const yr = document.getElementById("viewYearSelect").value;
-    const mo = document.getElementById("viewMonthSelect").value;
+    const yr = normalizeYear(document.getElementById("viewYearSelect").value);
+    const mo = normalizeMonth(document.getElementById("viewMonthSelect").value);
     const status = document.getElementById("syncStatusText");
+    status.textContent = `同步中（${yr} 年 ${mo}）…`;
+
+    const isInitialDec2026 = (yr === "2026" && mo === "12月");
     const data = {
-      carry: Object.assign({ food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 }, store.carry || {}),
-      catSpent: {}, ccSpent: {}, bonusIncome: 0, bonusSpent: 0, bonusCathay: 0, bonusItems: []
+      carry: isInitialDec2026
+        ? { food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 }
+        : Object.assign({ food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 }, store.carry || {}),
+      catSpent: {}, ccSpent: {}, bonusIncome: 0, bonusSpent: 0, bonusCathay: 0, bonusItems: [], monthItems: []
     };
 
     const msgs = [];
     const checks = [
       { key: "tracker", label: "累計 CSV", fn: async () => {
         const rows = (await fetchCsvText(store.urls.tracker)).split(/\r?\n/).filter(Boolean).map(parseCsvRow);
-        const match = rows.find(r => String(r[0] || "").replace("年", "").trim() === yr && String(r[1] || "").trim() === mo);
-        if (!match) return "查無該年月列";
+        const match = rows.find(r => normalizeYear(r[0]) === yr && normalizeMonth(r[1]) === mo);
+        if (!match) return "查無該年月列（維持 0）";
         data.carry.food     = Number(String(match[2]  || "0").replace(/,/g, "")) || 0;
-        data.carry.traffic  = Number(String(match[5]  || "0").replace(/,/g, "")) || 0;
-        data.carry.supplies = Number(String(match[10] || "0").replace(/,/g, "")) || 0;
-        data.carry.kids     = Number(String(match[15] || "0").replace(/,/g, "")) || 0;
-        data.carry.flex     = Number(String(match[20] || "0").replace(/,/g, "")) || 0;
+        data.carry.traffic  = Number(String(match[7]  || "0").replace(/,/g, "")) || 0;
+        data.carry.supplies = Number(String(match[12] || "0").replace(/,/g, "")) || 0;
+        data.carry.kids     = Number(String(match[17] || "0").replace(/,/g, "")) || 0;
+        data.carry.flex     = Number(String(match[22] || "0").replace(/,/g, "")) || 0;
         store.carry = Object.assign({}, data.carry);
         saveStore();
         return "OK";
@@ -393,20 +535,31 @@
       { key: "expense", label: "支出 CSV", fn: async () => {
         const rows = (await fetchCsvText(store.urls.expense)).split(/\r?\n/).filter(Boolean).map(parseCsvRow);
         rows.slice(1).forEach(r => {
-          const rYr = String(r[0] || "").replace("年", "").trim();
-          const rMo = String(r[1] || "").trim();
+          const rYr = normalizeYear(r[0]);
+          const rMo = normalizeMonth(r[1]);
+          const date = String(r[2] || "").trim();
           const cat = String(r[3] || "").trim();
+          const desc = String(r[4] || "").trim();
           const pay = String(r[6] || "").trim();
           const src = String(r[7] || "").trim();
           const amt = Number(String(r[5] || "0").replace(/,/g, "")) || 0;
           if (rYr !== yr) return;
+
           if (src === "年終") {
             data.bonusSpent += amt;
             if (pay.includes("國泰")) data.bonusCathay += amt;
-            data.bonusItems.push({ date: String(r[2] || ""), cat, desc: String(r[4] || ""), pay, amt });
+            data.bonusItems.push({ date, cat, desc, pay, amt });
+            if (rMo === mo) {
+              data.monthItems.push({ date, cat, desc, pay, amt, bucketId: "bonus", bucketLabel: "年終" });
+            }
           } else if (rMo === mo) {
             const def = BUDGET_DEFS.find(b => b.match.includes(cat));
-            if (def) data.catSpent[def.id] = (data.catSpent[def.id] || 0) + amt;
+            if (def) {
+              data.catSpent[def.id] = (data.catSpent[def.id] || 0) + amt;
+              data.monthItems.push({ date, cat, desc, pay, amt, bucketId: def.id, bucketLabel: def.shortName });
+            } else {
+              data.monthItems.push({ date, cat, desc, pay, amt, bucketId: "other", bucketLabel: "未歸類" });
+            }
           }
           if (rMo === mo) {
             CC_DEFS.forEach(c => { if (pay.includes(c.match)) data.ccSpent[c.id] = (data.ccSpent[c.id] || 0) + amt; });
@@ -417,7 +570,7 @@
       { key: "income", label: "收入 CSV", fn: async () => {
         const rows = (await fetchCsvText(store.urls.income)).split(/\r?\n/).filter(Boolean).map(parseCsvRow);
         rows.slice(1).forEach(r => {
-          const rYr = String(r[0] || "").replace("年", "").trim();
+          const rYr = normalizeYear(r[0]);
           const desc = String(r[3] || "").trim();
           const amt = Number(String(r[4] || "0").replace(/,/g, "")) || 0;
           if (rYr !== yr) return;
@@ -440,17 +593,39 @@
     renderAll(data);
     status.textContent = msgs.length
       ? `${msgs.join(" · ")}（${new Date().toLocaleTimeString()}）`
-      : "尚未貼上 CSV 網址（網址會自動保存在本機瀏覽器）";
+      : "尚未貼上 CSV 網址（2026/12 結餘預設 0）";
+
+    isSyncing = false;
+    setSyncButtonsDisabled(false);
   }
 
   document.getElementById("incomeCsvUrl").value = store.urls?.income || "";
   document.getElementById("expenseCsvUrl").value = store.urls?.expense || "";
   document.getElementById("trackerCsvUrl").value = store.urls?.tracker || "";
+
+  document.getElementById("syncTopBtn").addEventListener("click", syncAllFromSheet);
+  document.getElementById("syncSaveBtn").addEventListener("click", syncAllFromSheet);
+  document.getElementById("clearCarryBtn").addEventListener("click", () => {
+    store.carry = { food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 };
+    saveStore();
+    syncAllFromSheet();
+  });
   document.getElementById("viewYearSelect").addEventListener("change", syncAllFromSheet);
   document.getElementById("viewMonthSelect").addEventListener("change", syncAllFromSheet);
+  document.getElementById("expenseSearchInput").addEventListener("input", renderFilteredExpenses);
+  document.getElementById("bonusInvestedCheck").addEventListener("change", e => {
+    store.bonusInvested = e.target.checked; saveStore(); renderChecklists();
+  });
 
+  renderFilterChips();
   renderChecklists();
-  syncAllFromSheet();
+  renderAll({
+    carry: { food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 },
+    catSpent: {}, ccSpent: {}, bonusIncome: 0, bonusSpent: 0, bonusCathay: 0, bonusItems: [], monthItems: []
+  });
+  if (store.urls.income || store.urls.expense || store.urls.tracker) {
+    syncAllFromSheet();
+  }
 </script>
 </body>
 </html>
