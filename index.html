@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>阿真的財務小水庫看板（3 CSV 同步＋扣款歸屬月版）</title>
+<title>阿真的財務小水庫看板（3 CSV 同步＋J 欄扣款歸屬月版）</title>
 <style>
   :root {
     --bg: #f6f1eb;
@@ -115,7 +115,7 @@
   <header>
     <div>
       <h1>阿真的財務小水庫看板</h1>
-      <p>日常水庫按消費月 · 信用卡應繳按扣款歸屬月 · 支援 3 份 CSV 即時同步</p>
+      <p>日常水庫按消費月 · 信用卡應繳按 J 欄扣款歸屬月 · 支援 3 份 CSV 即時同步</p>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <select id="viewYearSelect" style="width:auto;">
@@ -186,10 +186,10 @@
   </section>
 
   <section class="card">
-    <h2 class="section-title"><span class="dot" style="background: var(--accent-rose);"></span>本月信用卡應繳統計（含年終刷卡 · 依 <code>I 欄扣款歸屬月</code>）</h2>
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-rose);"></span>本月信用卡應繳統計（含年終刷卡 · 依 <code>J 欄扣款歸屬月</code>）</h2>
     <div class="cc-grid" id="ccGrid"></div>
     <div class="formula-box">
-      <span>三張卡合計（<span id="ccBasisText">扣款歸屬月</span>）：<strong id="ccTotalText">NT$ 0</strong>（＋ 國泰 0501 保險 3,700）</span>
+      <span>三張卡合計（<span id="ccBasisText">J 欄扣款歸屬月</span>）：<strong id="ccTotalText">NT$ 0</strong>（＋ 國泰 0501 保險 3,700）</span>
       <strong id="secondBatchStatus">計算中…</strong>
     </div>
   </section>
@@ -216,7 +216,7 @@
         <input type="url" id="incomeCsvUrl" placeholder="貼上收入分頁發布 CSV 網址" />
       </div>
       <div class="input-group">
-        <label>② 支出明細 CSV（<code>支出明細（原始資料）</code>，I 欄放扣款歸屬月）</label>
+        <label>② 支出明細 CSV（<code>支出明細（原始資料）</code>，J 欄放扣款歸屬月）</label>
         <input type="url" id="expenseCsvUrl" placeholder="貼上支出分頁發布 CSV 網址" />
       </div>
       <div class="input-group">
@@ -273,11 +273,11 @@
     </div>
   </section>
 
-  <footer>阿真的財務小水庫看板 · 3 CSV 同步＋扣款歸屬月版</footer>
+  <footer>阿真的財務小水庫看板 · 3 CSV 同步＋J 欄扣款歸屬月版</footer>
 </div>
 
 <script>
-  const STORE_KEY = "chen_dashboard_3csv_v4";
+  const STORE_KEY = "chen_dashboard_3csv_v5";
   const BUDGET_DEFS = [
     { id: "food",     name: "餐費",                                       shortName: "餐費",         budget: 7000,  color: "#8da08e", match: ["餐費"] },
     { id: "supplies", name: "生活用品與生活支出",                         shortName: "用品與支出",   budget: 2800,  color: "#9aa89b", match: ["生活用品", "手機費", "電話費", "生活支出"] },
@@ -455,7 +455,7 @@
 
     let ccSum = 0;
     const useBilling = !!data.hasBillingCol;
-    document.getElementById("ccBasisText").textContent = useBilling ? "扣款歸屬月" : "消費月（未偵測到 I 欄）";
+    document.getElementById("ccBasisText").textContent = useBilling ? "J 欄扣款歸屬月" : "消費月（未偵測到 J 欄）";
     document.getElementById("ccGrid").innerHTML = CC_DEFS.map(c => {
       const dueVal = data.ccDueSpent[c.id] || 0;
       const monthVal = data.ccMonthSpent[c.id] || 0;
@@ -589,7 +589,7 @@
             }
           }
 
-          const billing = parseBillingYM(r[8], rYr || yr, rMo || mo);
+          const billing = parseBillingYM(r[9], rYr || yr, rMo || mo);
           if (billing.hasExplicit) {
             data.hasBillingCol = true;
             if (billing.ym === targetYM) {
