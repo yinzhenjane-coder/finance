@@ -36,12 +36,13 @@
   }
   header h1 { margin: 0; font-size: 1.48rem; font-weight: 600; letter-spacing: 0.03em; }
   header p { margin: 4px 0 0; font-size: 0.86rem; color: var(--text-muted); }
+  .header-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 18px;
   }
   .section-title { font-size: 1.02rem; font-weight: 600; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
   .highlight-sage { color: #5f7561; }
   .highlight-rose { color: #9c6a60; }
   .highlight-tea  { color: #8c6b52; }
@@ -88,7 +89,7 @@
   .sub-note { font-size: 0.74rem; color: var(--text-muted); margin-top: 3px; }
   .checklist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .checklist li { display: flex; align-items: center; gap: 8px; padding: 9px 11px; background: #faf5ef; border: 1px solid var(--border); border-radius: 10px; font-size: 0.84rem; }
-  .checklist input[type="checkbox"] { accent-color: var(--accent-sage); width: 16px; height: 16px; cursor: pointer; }
+  .checklist input[type="checkbox"] { accent-color: var(--accent-sage); width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; }
   .check-done { text-decoration: line-through; color: var(--text-muted); }
   .check-amt { margin-left: auto; font-weight: 600; white-space: nowrap; }
   .input-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
@@ -108,6 +109,56 @@
   }
   button:disabled { opacity: 0.6; cursor: not-allowed; }
   footer { margin-top: 22px; text-align: center; font-size: 0.78rem; color: var(--text-muted); }
+
+  /* ===== 手機版響應式排版 (<= 640px) ===== */
+  @media (max-width: 640px) {
+    body { padding: 14px 10px 44px; }
+    .card { padding: 14px; border-radius: 14px; margin-bottom: 14px; }
+    header h1 { font-size: 1.28rem; }
+    .header-controls { width: 100%; }
+    .header-controls select { flex: 1; }
+    .header-controls button { width: 100%; padding: 9px 14px; font-weight: 600; }
+
+    /* 日常 5 項預算表 → 轉直式小卡 */
+    table.budget-table thead { display: none; }
+    table.budget-table, table.budget-table tbody, table.budget-table tr, table.budget-table td {
+      display: block; width: 100%;
+    }
+    table.budget-table tr {
+      background: #faf5ef; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 10px;
+    }
+    table.budget-table td {
+      border-bottom: none; padding: 3px 0; text-align: left !important;
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem;
+    }
+    table.budget-table td::before {
+      content: attr(data-label);
+      color: var(--text-muted); font-size: 0.78rem; font-weight: 400;
+    }
+    table.budget-table td:first-child {
+      font-size: 0.94rem; padding-bottom: 6px; margin-bottom: 4px;
+      border-bottom: 1px dashed var(--border); display: block;
+    }
+    table.budget-table td:first-child::before { display: none; }
+    .mini-bar { width: 110px; }
+
+    /* 篩選列 & 搜尋框 */
+    .filter-chips { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+    .chip-btn { flex-shrink: 0; }
+    .search-input { width: 100%; min-width: 0; }
+
+    /* 極簡支出明細表 & 年終明細表（只留日期、細項、金額） */
+    .col-hide-mobile { display: none !important; }
+    table.minimal-table th, table.minimal-table td { padding: 8px 6px; font-size: 0.82rem; }
+    table.minimal-table td.col-date { white-space: nowrap; color: var(--text-muted); font-size: 0.78rem; }
+
+    /* 卡片網格 */
+    .cc-grid { grid-template-columns: 1fr; }
+    .bucket-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .bucket-grid .sub-val { font-size: 1.05rem; }
+    .formula-box { font-size: 0.8rem; }
+  }
 </style>
 </head>
 <body>
@@ -117,7 +168,7 @@
       <h1>阿真的財務小水庫看板</h1>
       <p>日常水庫按消費月 · 信用卡應繳按 J 欄扣款歸屬月 · 支援 3 份 CSV 即時同步</p>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <div class="header-controls">
       <select id="viewYearSelect" style="width:auto;">
         <option value="2026" selected>2026 年</option>
         <option value="2027">2027 年</option>
@@ -135,7 +186,7 @@
   <section class="card">
     <h2 class="section-title"><span class="dot" style="background: var(--accent-blue);"></span>本月日常各項目支出 ＆ 跨月滾存（5 項 · 合計 28,700 元）</h2>
     <div class="spend-table-wrap">
-      <table class="spend-table">
+      <table class="spend-table budget-table">
         <thead>
           <tr>
             <th>項目</th>
@@ -151,7 +202,7 @@
       </table>
     </div>
     <div class="formula-box">
-      <span>本月日常已花（消費月，自動排除 <code>H 欄＝年終</code>）：<strong id="monthlySpentTotal">NT$ 0</strong></span>
+      <span>本月日常已花（消費月，排除年終）：<strong id="monthlySpentTotal">NT$ 0</strong></span>
       <strong id="monthlyRemainTotal" class="highlight-sage">計算中…</strong>
     </div>
   </section>
@@ -163,14 +214,14 @@
       <input type="text" class="search-input" id="expenseSearchInput" placeholder="搜尋細項、原分類或支付方式…" />
     </div>
     <div class="spend-table-wrap" style="max-height:360px;overflow-y:auto;">
-      <table class="spend-table">
+      <table class="spend-table minimal-table">
         <thead>
           <tr>
             <th>日期</th>
-            <th>歸類水庫</th>
-            <th>原分類（D 欄）</th>
-            <th>細項（E 欄）</th>
-            <th>支付方式</th>
+            <th class="col-hide-mobile">歸類水庫</th>
+            <th class="col-hide-mobile">原分類（D 欄）</th>
+            <th>細項</th>
+            <th class="col-hide-mobile">支付方式</th>
             <th class="num">金額</th>
           </tr>
         </thead>
@@ -254,9 +305,9 @@
     </div>
 
     <div class="spend-table-wrap">
-      <table class="spend-table">
+      <table class="spend-table minimal-table">
         <thead>
-          <tr><th>日期</th><th>項目</th><th>細項</th><th>支付方式</th><th class="num">金額</th></tr>
+          <tr><th>日期</th><th class="col-hide-mobile">項目</th><th>細項</th><th class="col-hide-mobile">支付方式</th><th class="num">金額</th></tr>
         </thead>
         <tbody id="bonusExpenseBody">
           <tr><td colspan="5" style="text-align:center;color:var(--text-muted);">同步支出 CSV 後自動列出 H 欄＝年終的項目</td></tr>
@@ -273,7 +324,7 @@
     </div>
   </section>
 
-  <footer>阿真的財務小水庫看板 · 3 CSV 同步＋J 欄扣款歸屬月版</footer>
+  <footer>阿真的財務小水庫看板 · 3 CSV 同步＋J 欄扣款歸屬月＋RWD 極簡版</footer>
 </div>
 
 <script>
@@ -393,11 +444,11 @@
     } else {
       tbody.innerHTML = list.map(it => `
         <tr>
-          <td>${it.date}</td>
-          <td><span class="badge ${it.bucketId === 'bonus' ? 'badge-bonus' : ''}">${it.bucketLabel}</span></td>
-          <td>${it.cat}</td>
+          <td class="col-date">${it.date}</td>
+          <td class="col-hide-mobile"><span class="badge ${it.bucketId === 'bonus' ? 'badge-bonus' : ''}">${it.bucketLabel}</span></td>
+          <td class="col-hide-mobile">${it.cat}</td>
           <td>${it.desc}</td>
-          <td>${it.pay}</td>
+          <td class="col-hide-mobile">${it.pay}</td>
           <td class="num" style="font-weight:600;">${fmt(it.amt)}</td>
         </tr>`).join("");
     }
@@ -426,12 +477,12 @@
       return `
         <tr>
           <td style="font-weight:600;">${b.name}</td>
-          <td class="num">${fmt(prev)}</td>
-          <td class="num">${fmt(b.budget)}</td>
-          <td class="num" style="font-weight:600;">${fmt(avail)}</td>
-          <td class="num">${fmt(spent)}</td>
-          <td><div class="mini-bar"><span style="width:${pct}%;background:${rem < 0 ? '#c27b6e' : b.color};"></span></div><span style="font-size:0.78rem;color:var(--text-muted);">${rawPct}%</span></td>
-          <td class="num ${rem < 0 ? 'highlight-rose' : 'highlight-sage'}" style="font-weight:600;">${rem < 0 ? '借支 ' + fmt(Math.abs(rem)) : fmt(rem)}</td>
+          <td class="num" data-label="上月結餘">${fmt(prev)}</td>
+          <td class="num" data-label="每月預算">${fmt(b.budget)}</td>
+          <td class="num" data-label="本月可用" style="font-weight:600;">${fmt(avail)}</td>
+          <td class="num" data-label="本月已花">${fmt(spent)}</td>
+          <td data-label="使用率"><span><div class="mini-bar"><span style="width:${pct}%;background:${rem < 0 ? '#c27b6e' : b.color};"></span></div><span style="font-size:0.78rem;color:var(--text-muted);">${rawPct}%</span></span></td>
+          <td class="num ${rem < 0 ? 'highlight-rose' : 'highlight-sage'}" data-label="月底結餘" style="font-weight:600;">${rem < 0 ? '借支 ' + fmt(Math.abs(rem)) : fmt(rem)}</td>
         </tr>`;
     }).join("");
 
@@ -450,7 +501,7 @@
 
     const bBody = document.getElementById("bonusExpenseBody");
     bBody.innerHTML = data.bonusItems.length
-      ? data.bonusItems.map(it => `<tr><td>${it.date}</td><td>${it.cat}</td><td>${it.desc}</td><td>${it.pay}</td><td class="num">${fmt(it.amt)}</td></tr>`).join("")
+      ? data.bonusItems.map(it => `<tr><td class="col-date">${it.date}</td><td class="col-hide-mobile">${it.cat}</td><td>${it.desc}</td><td class="col-hide-mobile">${it.pay}</td><td class="num">${fmt(it.amt)}</td></tr>`).join("")
       : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">目前無 H 欄標記「年終」之支出紀錄</td></tr>`;
 
     let ccSum = 0;
