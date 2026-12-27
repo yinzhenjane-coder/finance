@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>阿真的財務小水庫看板（3 CSV 同步＋全滾存版）</title>
+<style>
+  :root {
+    --bg: #f6f1eb;
+    --surface: #fdfaf6;
+    --surface-soft: #efe6dc;
+    --border: #dfd3c6;
+    --text: #4a403a;
+    --text-muted: #7c6f66;
+    --accent-tea: #b08f77;
+    --accent-sage: #8da08e;
+    --accent-rose: #c29b92;
+    --accent-blue: #8b9eb0;
+    --accent-ochre: #c8a97e;
+    --radius: 16px;
+    --shadow: 0 6px 20px rgba(74, 64, 58, 0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 20px 14px 56px;
+  }
+  .container { max-width: 1120px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+    gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0; font-size: 1.48rem; font-weight: 600; letter-spacing: 0.03em; }
+  header p { margin: 4px 0 0; font-size: 0.86rem; color: var(--text-muted); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .section-title { font-size: 1.02rem; font-weight: 600; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .highlight-sage { color: #5f7561; }
+  .highlight-rose { color: #9c6a60; }
+  .highlight-tea  { color: #8c6b52; }
+  .spend-table-wrap { overflow-x: auto; margin-bottom: 10px; }
+  table.spend-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  table.spend-table th, table.spend-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.spend-table th { background: var(--surface-soft); color: var(--text-muted); font-weight: 600; font-size: 0.8rem; }
+  table.spend-table td.num, table.spend-table th.num { text-align: right; white-space: nowrap; }
+  .mini-bar { width: 88px; height: 7px; background: #e9dfd5; border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .mini-bar > span { display: block; height: 100%; border-radius: 999px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .formula-box {
+    background: var(--surface-soft); border-radius: 12px; padding: 10px 14px; font-size: 0.86rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .cc-grid, .bucket-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .sub-box { background: #faf5ef; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .sub-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+  .sub-val { font-size: 1.2rem; font-weight: 600; }
+  .sub-note { font-size: 0.74rem; color: var(--text-muted); margin-top: 3px; }
+  .checklist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .checklist li { display: flex; align-items: center; gap: 8px; padding: 9px 11px; background: #faf5ef; border: 1px solid var(--border); border-radius: 10px; font-size: 0.84rem; }
+  .checklist input[type="checkbox"] { accent-color: var(--accent-sage); width: 16px; height: 16px; cursor: pointer; }
+  .check-done { text-decoration: line-through; color: var(--text-muted); }
+  .check-amt { margin-left: auto; font-weight: 600; white-space: nowrap; }
+  .input-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .input-group { flex: 1; min-width: 220px; }
+  .input-group label { display: block; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 3px; }
+  input[type="url"], select {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px;
+    background: #fffdfb; color: var(--text); font-size: 0.84rem;
+  }
+  button.btn-primary {
+    background: var(--accent-tea); color: #fffdfb; border: 1px solid var(--accent-tea);
+    padding: 7px 16px; border-radius: 10px; font-size: 0.84rem; cursor: pointer;
+  }
+  footer { margin-top: 22px; text-align: center; font-size: 0.78rem; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>阿真的財務小水庫看板</h1>
+      <p>大表唯一輸入 · 全項目跨月滾存 · 支援 3 份 CSV 即時同步</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <select id="viewYearSelect" style="width:auto;">
+        <option value="2027" selected>2027 年</option>
+        <option value="2026">2026 年</option>
+      </select>
+      <select id="viewMonthSelect" style="width:auto;">
+        <option value="1月">1月</option><option value="2月">2月</option><option value="3月">3月</option>
+        <option value="4月">4月</option><option value="5月">5月</option><option value="6月">6月</option>
+        <option value="7月">7月</option><option value="8月">8月</option><option value="9月">9月</option>
+        <option value="10月">10月</option><option value="11月">11月</option><option value="12月" selected>12月</option>
+      </select>
+      <button class="btn-primary" onclick="syncAllFromSheet()">立即同步 3 份 CSV</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-blue);"></span>本月日常各項目支出 ＆ 跨月滾存（5 項 · 合計 26,200 元）</h2>
+    <div class="spend-table-wrap">
+      <table class="spend-table">
+        <thead>
+          <tr>
+            <th>項目</th>
+            <th class="num">上月結餘</th>
+            <th class="num">每月預算</th>
+            <th class="num">本月可用</th>
+            <th class="num">本月已花</th>
+            <th>使用率</th>
+            <th class="num">月底結餘（滾存下月）</th>
+          </tr>
+        </thead>
+        <tbody id="budgetTableBody"></tbody>
+      </table>
+    </div>
+    <div class="formula-box">
+      <span>本月日常已花（自動排除 <code>H 欄＝年終</code>）：<strong id="monthlySpentTotal">NT$ 0</strong></span>
+      <strong id="monthlyRemainTotal" class="highlight-sage">計算中…</strong>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-rose);"></span>本月信用卡應繳統計（含年終刷卡 · 扣款日待確認）</h2>
+    <div class="cc-grid" id="ccGrid"></div>
+    <div class="formula-box">
+      <span>三張卡合計：<strong id="ccTotalText">NT$ 0</strong>（＋ 國泰 0501 保險 3,700）</span>
+      <strong id="secondBatchStatus">計算中…</strong>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-tea);"></span>郵局小水庫明細（5 日常桶 ＋ 旅遊 3,300 ＋ 保單 1,800）</h2>
+    <div class="bucket-grid" id="postBucketsGrid"></div>
+    <div class="formula-box">
+      <span>郵局歷史老本基準線：<strong>NT$ 620,000</strong></span>
+      <strong id="postBucketsSumText" class="highlight-tea">計算中…</strong>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-sage);"></span>月初雙次 3 萬上限分流檢核（手動打勾）</h2>
+    <ul class="checklist" id="transferList"></ul>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-blue);"></span>CSV 同步設定（3 個分頁連結）</h2>
+    <div class="input-row">
+      <div class="input-group">
+        <label>① 收入明細 CSV（<code>收入明細（原始資料）</code>）</label>
+        <input type="url" id="incomeCsvUrl" placeholder="貼上收入分頁發布 CSV 網址" />
+      </div>
+      <div class="input-group">
+        <label>② 支出明細 CSV（<code>支出明細（原始資料）</code>）</label>
+        <input type="url" id="expenseCsvUrl" placeholder="貼上支出分頁發布 CSV 網址" />
+      </div>
+      <div class="input-group">
+        <label>③ 每月結算累計 CSV（<code>跨年度小水庫追蹤</code>）</label>
+        <input type="url" id="trackerCsvUrl" placeholder="貼上累計滾存分頁發布 CSV 網址" />
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <span id="syncStatusText" style="font-size:0.8rem;color:var(--text-muted);">尚未同步（網址會自動保存在本機瀏覽器）</span>
+      <button class="btn-primary" onclick="syncAllFromSheet()">儲存並同步</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-ochre);"></span>年度年終與考績專區（3 月底結算一次投入股市）</h2>
+    <div class="summary-grid" style="margin-bottom:12px;">
+      <div class="sub-box">
+        <div class="sub-label">年終＋考績收入</div>
+        <div class="sub-val highlight-tea" id="bonusIncomeText">NT$ 0</div>
+        <div class="sub-note">讀取 <code>收入明細 CSV</code> 含「年終／考績」</div>
+      </div>
+      <div class="sub-box">
+        <div class="sub-label">年終已花費</div>
+        <div class="sub-val highlight-rose" id="bonusSpentText">NT$ 0</div>
+        <div class="sub-note">讀取 <code>支出明細 CSV</code> H 欄＝年終</div>
+      </div>
+      <div class="sub-box">
+        <div class="sub-label">最後剩下（待投入股市）</div>
+        <div class="sub-val highlight-sage" id="bonusRemainText">NT$ 0</div>
+        <div class="sub-note">其中刷國泰卡：<span id="bonusCathayText">NT$ 0</span></div>
+      </div>
+    </div>
+
+    <div class="spend-table-wrap">
+      <table class="spend-table">
+        <thead>
+          <tr><th>日期</th><th>項目</th><th>細項</th><th>支付方式</th><th class="num">金額</th></tr>
+        </thead>
+        <tbody id="bonusExpenseBody">
+          <tr><td colspan="5" style="text-align:center;color:var(--text-muted);">同步支出 CSV 後自動列出 H 欄＝年終的項目</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="formula-box">
+      <span>3 月底結算後剩餘金額一次投入股市</span>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+        <input type="checkbox" id="bonusInvestedCheck" style="width:16px;height:16px;accent-color:var(--accent-sage);" />
+        <span id="bonusInvestedLabel" class="highlight-rose">尚未投入股市</span>
+      </label>
+    </div>
+  </section>
+
+  <footer>阿真的財務小水庫看板 · 3 CSV 同步＋全滾存版</footer>
+</div>
+
+<script>
+  const STORE_KEY = "chen_dashboard_3csv_v1";
+  const BUDGET_DEFS = [
+    { id: "food",     name: "餐費",                                       budget: 7000, color: "#8da08e", match: ["餐費"] },
+    { id: "supplies", name: "生活用品與生活支出",                         budget: 2800, color: "#9aa89b", match: ["生活用品", "手機費", "電話費", "生活支出"] },
+    { id: "traffic",  name: "交通費",                                     budget: 600,  color: "#a7b4c2", match: ["交通費"] },
+    { id: "kids",     name: "育兒",                                       budget: 9000, color: "#b08f77", match: ["育兒"] },
+    { id: "flex",     name: "可活用金（包含家裡、醫療、禮品、娛樂相關）", budget: 6800, color: "#c29b92", match: ["家裡", "家", "醫療", "禮品", "娛樂相關", "其他"] }
+  ];
+  const CC_DEFS = [
+    { id: "cathay", name: "國泰世華卡", match: "國泰", due: "扣款日待確認" },
+    { id: "ubot",   name: "聯邦卡",     match: "聯邦", due: "扣款日待確認" },
+    { id: "esun",   name: "玉山國旅卡", match: "玉山", due: "扣款日待確認" }
+  ];
+  const TRANSFERS = [
+    { id: "t1", label: "第 1 次：郵局 → 永豐大戶（美股 10,500 ＋ 活存 9,000）", amt: "19,500" },
+    { id: "t2", label: "第 1 次：郵局 → 國泰世華（台股 006208）", amt: "10,500" },
+    { id: "t3", label: "第 2 次：郵局 → 國泰 0501（國泰保單＋機車險＋緩衝）", amt: "3,700" },
+    { id: "t4", label: "確認郵局留存 1,800 元自動扣新光人壽失能險", amt: "留存" }
+  ];
+
+  let store = loadStore();
+  function loadStore() {
+    try {
+      return JSON.parse(localStorage.getItem(STORE_KEY)) || {
+        urls: { income: "", expense: "", tracker: "" },
+        bonusInvested: false,
+        done: {},
+        carry: { food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 }
+      };
+    } catch {
+      return { urls: { income: "", expense: "", tracker: "" }, bonusInvested: false, done: {}, carry: {} };
+    }
+  }
+  function saveStore() { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+  function fmt(n) { return "NT$ " + Math.round(n || 0).toLocaleString("zh-Hant"); }
+
+  function parseCsvRow(line) {
+    const out = []; let cur = "", inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') inQ = !inQ;
+      else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ""; }
+      else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+
+  async function fetchCsvText(url) {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text();
+    if (/^\s*<!doctype html|<html/i.test(text)) throw new Error("非 CSV 內容（可能未發布或需登入）");
+    return text;
+  }
+
+  function renderAll(data) {
+    const tbody = document.getElementById("budgetTableBody");
+    let totalSpent = 0, totalAvail = 0;
+    const remMap = {};
+    tbody.innerHTML = BUDGET_DEFS.map(b => {
+      const prev = Number(data.carry[b.id] || 0);
+      const spent = Number(data.catSpent[b.id] || 0);
+      const avail = prev + b.budget;
+      const rem = avail - spent;
+      remMap[b.id] = rem;
+      totalSpent += spent;
+      totalAvail += avail;
+      const pct = avail > 0 ? Math.min(100, Math.max(0, (spent / avail) * 100)) : 0;
+      const rawPct = avail > 0 ? Math.round((spent / avail) * 100) : 0;
+      return `
+        <tr>
+          <td style="font-weight:600;">${b.name}</td>
+          <td class="num">${fmt(prev)}</td>
+          <td class="num">${fmt(b.budget)}</td>
+          <td class="num" style="font-weight:600;">${fmt(avail)}</td>
+          <td class="num">${fmt(spent)}</td>
+          <td><div class="mini-bar"><span style="width:${pct}%;background:${rem < 0 ? '#c27b6e' : b.color};"></span></div><span style="font-size:0.78rem;color:var(--text-muted);">${rawPct}%</span></td>
+          <td class="num ${rem < 0 ? 'highlight-rose' : 'highlight-sage'}" style="font-weight:600;">${rem < 0 ? '借支 ' + fmt(Math.abs(rem)) : fmt(rem)}</td>
+        </tr>`;
+    }).join("");
+
+    const totalRem = totalAvail - totalSpent;
+    document.getElementById("monthlySpentTotal").textContent = fmt(totalSpent);
+    document.getElementById("monthlyRemainTotal").textContent = totalRem >= 0 ? `本月還剩 ${fmt(totalRem)}（滾存下月）` : `本月超支 ${fmt(Math.abs(totalRem))}`;
+
+    document.getElementById("bonusIncomeText").textContent = fmt(data.bonusIncome);
+    document.getElementById("bonusSpentText").textContent = fmt(data.bonusSpent);
+    const bRem = data.bonusIncome - data.bonusSpent;
+    document.getElementById("bonusRemainText").textContent = fmt(bRem);
+    document.getElementById("bonusRemainText").className = "sub-val " + (bRem >= 0 ? "highlight-sage" : "highlight-rose");
+    document.getElementById("bonusCathayText").textContent = fmt(data.bonusCathay);
+
+    const bBody = document.getElementById("bonusExpenseBody");
+    bBody.innerHTML = data.bonusItems.length
+      ? data.bonusItems.map(it => `<tr><td>${it.date}</td><td>${it.cat}</td><td>${it.desc}</td><td>${it.pay}</td><td class="num">${fmt(it.amt)}</td></tr>`).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">目前無 H 欄標記「年終」之支出紀錄</td></tr>`;
+
+    let ccSum = 0;
+    document.getElementById("ccGrid").innerHTML = CC_DEFS.map(c => {
+      const val = data.ccSpent[c.id] || 0;
+      ccSum += val;
+      return `<div class="sub-box"><div class="sub-label">${c.name}</div><div class="sub-val">${fmt(val)}</div><div class="sub-note">${c.due}</div></div>`;
+    }).join("");
+    document.getElementById("ccTotalText").textContent = fmt(ccSum);
+    const batch = ccSum + 3700;
+    const batchEl = document.getElementById("secondBatchStatus");
+    batchEl.textContent = batch <= 30000 ? `總計 ${fmt(batch)}（未超 3 萬上限 ✓）` : `總計 ${fmt(batch)}（超過 3 萬，建議拆 2 天轉）`;
+    batchEl.className = batch <= 30000 ? "highlight-sage" : "highlight-rose";
+
+    const buckets = [
+      { label: "育兒小水庫", val: remMap.kids },
+      { label: "生活用品與支出", val: remMap.supplies },
+      { label: "交通費小水庫", val: remMap.traffic },
+      { label: "餐費滾存池", val: remMap.food },
+      { label: "可活用金滾存池", val: remMap.flex },
+      { label: "出國旅遊基金", val: 3300 },
+      { label: "新光保單預留", val: 1800 }
+    ];
+    const bSum = buckets.reduce((s, x) => s + (x.val || 0), 0);
+    document.getElementById("postBucketsGrid").innerHTML = buckets.map(x => `
+      <div class="sub-box">
+        <div class="sub-label">${x.label}</div>
+        <div class="sub-val ${x.val < 0 ? 'highlight-rose' : 'highlight-sage'}">${fmt(x.val)}</div>
+      </div>`).join("");
+    document.getElementById("postBucketsSumText").textContent = `小水庫理論合計：${fmt(bSum)}`;
+  }
+
+  function renderChecklists() {
+    document.getElementById("bonusInvestedCheck").checked = !!store.bonusInvested;
+    document.getElementById("bonusInvestedLabel").textContent = store.bonusInvested ? "已完成投入股市 ✓" : "尚未投入股市";
+    document.getElementById("bonusInvestedLabel").className = store.bonusInvested ? "highlight-sage" : "highlight-rose";
+
+    document.getElementById("transferList").innerHTML = TRANSFERS.map(t => `
+      <li>
+        <input type="checkbox" ${store.done[t.id] ? "checked" : ""} onchange="toggleTransfer('${t.id}', this.checked)" />
+        <span class="${store.done[t.id] ? 'check-done' : ''}">${t.label}</span>
+        <span class="check-amt">${t.amt}</span>
+      </li>`).join("");
+  }
+  function toggleTransfer(id, val) { store.done[id] = val; saveStore(); renderChecklists(); }
+  document.getElementById("bonusInvestedCheck").addEventListener("change", e => {
+    store.bonusInvested = e.target.checked; saveStore(); renderChecklists();
+  });
+
+  async function syncAllFromSheet() {
+    store.urls.income = document.getElementById("incomeCsvUrl").value.trim();
+    store.urls.expense = document.getElementById("expenseCsvUrl").value.trim();
+    store.urls.tracker = document.getElementById("trackerCsvUrl").value.trim();
+    saveStore();
+
+    const yr = document.getElementById("viewYearSelect").value;
+    const mo = document.getElementById("viewMonthSelect").value;
+    const status = document.getElementById("syncStatusText");
+    const data = {
+      carry: Object.assign({ food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 }, store.carry || {}),
+      catSpent: {}, ccSpent: {}, bonusIncome: 0, bonusSpent: 0, bonusCathay: 0, bonusItems: []
+    };
+
+    const msgs = [];
+    const checks = [
+      { key: "tracker", label: "累計 CSV", fn: async () => {
+        const rows = (await fetchCsvText(store.urls.tracker)).split(/\r?\n/).filter(Boolean).map(parseCsvRow);
+        const match = rows.find(r => String(r[0] || "").replace("年", "").trim() === yr && String(r[1] || "").trim() === mo);
+        if (!match) return "查無該年月列";
+        data.carry.food     = Number(String(match[2]  || "0").replace(/,/g, "")) || 0;
+        data.carry.traffic  = Number(String(match[5]  || "0").replace(/,/g, "")) || 0;
+        data.carry.supplies = Number(String(match[10] || "0").replace(/,/g, "")) || 0;
+        data.carry.kids     = Number(String(match[15] || "0").replace(/,/g, "")) || 0;
+        data.carry.flex     = Number(String(match[20] || "0").replace(/,/g, "")) || 0;
+        store.carry = Object.assign({}, data.carry);
+        saveStore();
+        return "OK";
+      }},
+      { key: "expense", label: "支出 CSV", fn: async () => {
+        const rows = (await fetchCsvText(store.urls.expense)).split(/\r?\n/).filter(Boolean).map(parseCsvRow);
+        rows.slice(1).forEach(r => {
+          const rYr = String(r[0] || "").replace("年", "").trim();
+          const rMo = String(r[1] || "").trim();
+          const cat = String(r[3] || "").trim();
+          const pay = String(r[6] || "").trim();
+          const src = String(r[7] || "").trim();
+          const amt = Number(String(r[5] || "0").replace(/,/g, "")) || 0;
+          if (rYr !== yr) return;
+          if (src === "年終") {
+            data.bonusSpent += amt;
+            if (pay.includes("國泰")) data.bonusCathay += amt;
+            data.bonusItems.push({ date: String(r[2] || ""), cat, desc: String(r[4] || ""), pay, amt });
+          } else if (rMo === mo) {
+            const def = BUDGET_DEFS.find(b => b.match.includes(cat));
+            if (def) data.catSpent[def.id] = (data.catSpent[def.id] || 0) + amt;
+          }
+          if (rMo === mo) {
+            CC_DEFS.forEach(c => { if (pay.includes(c.match)) data.ccSpent[c.id] = (data.ccSpent[c.id] || 0) + amt; });
+          }
+        });
+        return "OK";
+      }},
+      { key: "income", label: "收入 CSV", fn: async () => {
+        const rows = (await fetchCsvText(store.urls.income)).split(/\r?\n/).filter(Boolean).map(parseCsvRow);
+        rows.slice(1).forEach(r => {
+          const rYr = String(r[0] || "").replace("年", "").trim();
+          const desc = String(r[3] || "").trim();
+          const amt = Number(String(r[4] || "0").replace(/,/g, "")) || 0;
+          if (rYr !== yr) return;
+          if (desc.includes("年終") || desc.includes("考績")) data.bonusIncome += amt;
+        });
+        return "OK";
+      }}
+    ];
+
+    for (const item of checks) {
+      if (!store.urls[item.key]) continue;
+      try {
+        const res = await item.fn();
+        msgs.push(`${item.label}：${res}`);
+      } catch (err) {
+        msgs.push(`${item.label}失敗（${err.message}）`);
+      }
+    }
+
+    renderAll(data);
+    status.textContent = msgs.length
+      ? `${msgs.join(" · ")}（${new Date().toLocaleTimeString()}）`
+      : "尚未貼上 CSV 網址（網址會自動保存在本機瀏覽器）";
+  }
+
+  document.getElementById("incomeCsvUrl").value = store.urls?.income || "";
+  document.getElementById("expenseCsvUrl").value = store.urls?.expense || "";
+  document.getElementById("trackerCsvUrl").value = store.urls?.tracker || "";
+  document.getElementById("viewYearSelect").addEventListener("change", syncAllFromSheet);
+  document.getElementById("viewMonthSelect").addEventListener("change", syncAllFromSheet);
+
+  renderChecklists();
+  syncAllFromSheet();
+</script>
+</body>
+</html>
