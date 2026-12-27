@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>阿真的財務小水庫看板（3 CSV 同步＋全滾存版）</title>
+<title>阿真的財務小水庫看板（3 CSV 同步＋扣款歸屬月版）</title>
 <style>
   :root {
     --bg: #f6f1eb;
@@ -83,7 +83,8 @@
   .cc-grid, .bucket-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 12px; }
   .sub-box { background: #faf5ef; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
   .sub-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
-  .sub-val { font-size: 1.2rem; font-weight: 600; }
+  .sub-val { font-size: 1.24rem; font-weight: 600; }
+  .sub-spent { font-size: 0.82rem; color: var(--text); margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--border); }
   .sub-note { font-size: 0.74rem; color: var(--text-muted); margin-top: 3px; }
   .checklist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
   .checklist li { display: flex; align-items: center; gap: 8px; padding: 9px 11px; background: #faf5ef; border: 1px solid var(--border); border-radius: 10px; font-size: 0.84rem; }
@@ -114,7 +115,7 @@
   <header>
     <div>
       <h1>阿真的財務小水庫看板</h1>
-      <p>大表唯一輸入 · 全項目跨月滾存 · 支援 3 份 CSV 即時同步</p>
+      <p>日常水庫按消費月 · 信用卡應繳按扣款歸屬月 · 支援 3 份 CSV 即時同步</p>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <select id="viewYearSelect" style="width:auto;">
@@ -150,14 +151,13 @@
       </table>
     </div>
     <div class="formula-box">
-      <span>本月日常已花（自動排除 <code>H 欄＝年終</code>）：<strong id="monthlySpentTotal">NT$ 0</strong></span>
+      <span>本月日常已花（消費月，自動排除 <code>H 欄＝年終</code>）：<strong id="monthlySpentTotal">NT$ 0</strong></span>
       <strong id="monthlyRemainTotal" class="highlight-sage">計算中…</strong>
     </div>
   </section>
 
-  <!-- 新增：本月支出快速篩選器 -->
   <section class="card">
-    <h2 class="section-title"><span class="dot" style="background: var(--accent-ochre);"></span>本月支出快速篩選器（依項目／關鍵字查詢）</h2>
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-ochre);"></span>本月支出快速篩選器（依消費月項目／關鍵字查詢）</h2>
     <div class="filter-bar">
       <div class="filter-chips" id="filterChips"></div>
       <input type="text" class="search-input" id="expenseSearchInput" placeholder="搜尋細項、原分類或支付方式…" />
@@ -186,10 +186,10 @@
   </section>
 
   <section class="card">
-    <h2 class="section-title"><span class="dot" style="background: var(--accent-rose);"></span>本月信用卡應繳統計（含年終刷卡 · 扣款日待確認）</h2>
+    <h2 class="section-title"><span class="dot" style="background: var(--accent-rose);"></span>本月信用卡應繳統計（含年終刷卡 · 依 <code>I 欄扣款歸屬月</code>）</h2>
     <div class="cc-grid" id="ccGrid"></div>
     <div class="formula-box">
-      <span>三張卡合計：<strong id="ccTotalText">NT$ 0</strong>（＋ 國泰 0501 保險 3,700）</span>
+      <span>三張卡合計（<span id="ccBasisText">扣款歸屬月</span>）：<strong id="ccTotalText">NT$ 0</strong>（＋ 國泰 0501 保險 3,700）</span>
       <strong id="secondBatchStatus">計算中…</strong>
     </div>
   </section>
@@ -216,7 +216,7 @@
         <input type="url" id="incomeCsvUrl" placeholder="貼上收入分頁發布 CSV 網址" />
       </div>
       <div class="input-group">
-        <label>② 支出明細 CSV（<code>支出明細（原始資料）</code>）</label>
+        <label>② 支出明細 CSV（<code>支出明細（原始資料）</code>，I 欄放扣款歸屬月）</label>
         <input type="url" id="expenseCsvUrl" placeholder="貼上支出分頁發布 CSV 網址" />
       </div>
       <div class="input-group">
@@ -273,11 +273,11 @@
     </div>
   </section>
 
-  <footer>阿真的財務小水庫看板 · 3 CSV 同步＋全滾存版</footer>
+  <footer>阿真的財務小水庫看板 · 3 CSV 同步＋扣款歸屬月版</footer>
 </div>
 
 <script>
-  const STORE_KEY = "chen_dashboard_3csv_v2";
+  const STORE_KEY = "chen_dashboard_3csv_v4";
   const BUDGET_DEFS = [
     { id: "food",     name: "餐費",                                       shortName: "餐費",         budget: 7000,  color: "#8da08e", match: ["餐費"] },
     { id: "supplies", name: "生活用品與生活支出",                         shortName: "用品與支出",   budget: 2800,  color: "#9aa89b", match: ["生活用品", "手機費", "電話費", "生活支出"] },
@@ -286,9 +286,9 @@
     { id: "flex",     name: "可活用金（包含家裡、醫療、禮品、娛樂相關）", shortName: "可活用金",     budget: 6800,  color: "#c29b92", match: ["家裡", "家", "醫療", "禮品", "娛樂相關", "其他"] }
   ];
   const CC_DEFS = [
-    { id: "cathay", name: "國泰世華卡", match: "國泰", due: "扣款日待確認" },
-    { id: "ubot",   name: "聯邦卡",     match: "聯邦", due: "扣款日待確認" },
-    { id: "esun",   name: "玉山國旅卡", match: "玉山", due: "扣款日待確認" }
+    { id: "cathay", name: "國泰世華卡", match: "國泰", due: "結帳 18 日 · 21 日扣款" },
+    { id: "ubot",   name: "聯邦卡",     match: "聯邦", due: "結帳 10 日 · 27 日扣款" },
+    { id: "esun",   name: "玉山國旅卡", match: "玉山", due: "結帳 25 日 · 11 日扣款" }
   ];
   const TRANSFERS = [
     { id: "t1", label: "第 1 次：郵局 → 永豐大戶（美股 10,500 ＋ 活存 9,000）", amt: "19,500" },
@@ -339,6 +339,16 @@
 
   function normalizeYear(val) {
     return String(val || "").replace(/年/g, "").trim();
+  }
+
+  function parseBillingYM(raw, fallbackYr, fallbackMo) {
+    const s = String(raw || "").trim();
+    if (!s) return { ym: `${fallbackYr}-${fallbackMo}`, hasExplicit: false };
+    const m1 = s.match(/^(\d{4})[-/年](\d{1,2})月?$/);
+    if (m1) return { ym: `${m1[1]}-${Number(m1[2])}月`, hasExplicit: true };
+    const m2 = s.match(/^(\d{1,2})月?$/);
+    if (m2) return { ym: `${fallbackYr}-${Number(m2[1])}月`, hasExplicit: true };
+    return { ym: s, hasExplicit: true };
   }
 
   async function fetchCsvText(url) {
@@ -444,10 +454,19 @@
       : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">目前無 H 欄標記「年終」之支出紀錄</td></tr>`;
 
     let ccSum = 0;
+    const useBilling = !!data.hasBillingCol;
+    document.getElementById("ccBasisText").textContent = useBilling ? "扣款歸屬月" : "消費月（未偵測到 I 欄）";
     document.getElementById("ccGrid").innerHTML = CC_DEFS.map(c => {
-      const val = data.ccSpent[c.id] || 0;
-      ccSum += val;
-      return `<div class="sub-box"><div class="sub-label">${c.name}</div><div class="sub-val">${fmt(val)}</div><div class="sub-note">${c.due}</div></div>`;
+      const dueVal = data.ccDueSpent[c.id] || 0;
+      const monthVal = data.ccMonthSpent[c.id] || 0;
+      ccSum += dueVal;
+      return `
+        <div class="sub-box">
+          <div class="sub-label">${c.name}（本期應繳）</div>
+          <div class="sub-val">${fmt(dueVal)}</div>
+          <div class="sub-spent">本月已刷：<strong>${fmt(monthVal)}</strong></div>
+          <div class="sub-note">${c.due}</div>
+        </div>`;
     }).join("");
     document.getElementById("ccTotalText").textContent = fmt(ccSum);
     const batch = ccSum + 3700;
@@ -506,6 +525,7 @@
 
     const yr = normalizeYear(document.getElementById("viewYearSelect").value);
     const mo = normalizeMonth(document.getElementById("viewMonthSelect").value);
+    const targetYM = `${yr}-${mo}`;
     const status = document.getElementById("syncStatusText");
     status.textContent = `同步中（${yr} 年 ${mo}）…`;
 
@@ -514,7 +534,8 @@
       carry: isInitialDec2026
         ? { food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 }
         : Object.assign({ food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 }, store.carry || {}),
-      catSpent: {}, ccSpent: {}, bonusIncome: 0, bonusSpent: 0, bonusCathay: 0, bonusItems: [], monthItems: []
+      catSpent: {}, ccDueSpent: {}, ccMonthSpent: {}, hasBillingCol: false,
+      bonusIncome: 0, bonusSpent: 0, bonusCathay: 0, bonusItems: [], monthItems: []
     };
 
     const msgs = [];
@@ -543,28 +564,42 @@
           const pay = String(r[6] || "").trim();
           const src = String(r[7] || "").trim();
           const amt = Number(String(r[5] || "0").replace(/,/g, "")) || 0;
-          if (rYr !== yr) return;
 
-          if (src === "年終") {
-            data.bonusSpent += amt;
-            if (pay.includes("國泰")) data.bonusCathay += amt;
-            data.bonusItems.push({ date, cat, desc, pay, amt });
-            if (rMo === mo) {
-              data.monthItems.push({ date, cat, desc, pay, amt, bucketId: "bonus", bucketLabel: "年終" });
+          if (rYr === yr) {
+            if (src === "年終") {
+              data.bonusSpent += amt;
+              if (pay.includes("國泰")) data.bonusCathay += amt;
+              data.bonusItems.push({ date, cat, desc, pay, amt });
+              if (rMo === mo) {
+                data.monthItems.push({ date, cat, desc, pay, amt, bucketId: "bonus", bucketLabel: "年終" });
+              }
+            } else if (rMo === mo) {
+              const def = BUDGET_DEFS.find(b => b.match.includes(cat));
+              if (def) {
+                data.catSpent[def.id] = (data.catSpent[def.id] || 0) + amt;
+                data.monthItems.push({ date, cat, desc, pay, amt, bucketId: def.id, bucketLabel: def.shortName });
+              } else {
+                data.monthItems.push({ date, cat, desc, pay, amt, bucketId: "other", bucketLabel: "未歸類" });
+              }
             }
-          } else if (rMo === mo) {
-            const def = BUDGET_DEFS.find(b => b.match.includes(cat));
-            if (def) {
-              data.catSpent[def.id] = (data.catSpent[def.id] || 0) + amt;
-              data.monthItems.push({ date, cat, desc, pay, amt, bucketId: def.id, bucketLabel: def.shortName });
-            } else {
-              data.monthItems.push({ date, cat, desc, pay, amt, bucketId: "other", bucketLabel: "未歸類" });
+            if (rMo === mo) {
+              CC_DEFS.forEach(c => {
+                if (pay.includes(c.match)) data.ccMonthSpent[c.id] = (data.ccMonthSpent[c.id] || 0) + amt;
+              });
             }
           }
-          if (rMo === mo) {
-            CC_DEFS.forEach(c => { if (pay.includes(c.match)) data.ccSpent[c.id] = (data.ccSpent[c.id] || 0) + amt; });
+
+          const billing = parseBillingYM(r[8], rYr || yr, rMo || mo);
+          if (billing.hasExplicit) {
+            data.hasBillingCol = true;
+            if (billing.ym === targetYM) {
+              CC_DEFS.forEach(c => {
+                if (pay.includes(c.match)) data.ccDueSpent[c.id] = (data.ccDueSpent[c.id] || 0) + amt;
+              });
+            }
           }
         });
+        if (!data.hasBillingCol) data.ccDueSpent = Object.assign({}, data.ccMonthSpent);
         return "OK";
       }},
       { key: "income", label: "收入 CSV", fn: async () => {
@@ -621,7 +656,8 @@
   renderChecklists();
   renderAll({
     carry: { food: 0, supplies: 0, traffic: 0, kids: 0, flex: 0 },
-    catSpent: {}, ccSpent: {}, bonusIncome: 0, bonusSpent: 0, bonusCathay: 0, bonusItems: [], monthItems: []
+    catSpent: {}, ccDueSpent: {}, ccMonthSpent: {}, hasBillingCol: true,
+    bonusIncome: 0, bonusSpent: 0, bonusCathay: 0, bonusItems: [], monthItems: []
   });
   if (store.urls.income || store.urls.expense || store.urls.tracker) {
     syncAllFromSheet();
